@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>함께 앨범</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="함께 앨범">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f3f1f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141217" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: phone-first single column. Home is a two-column wall of people; a person opens into a three-column photo grid by month. */
+:root {
+  --bg: #f3f1f4;
+  --surface: #ffffff;
+  --ink: #1d1a22;
+  --muted: #6b6573;
+  --line: #dcd8e0;
+  --accent: #7a3b69;
+  --accent-ink: #ffffff;
+  --danger: #b3261e;
+  --font-display: "Hahmlet", "Noto Serif KR", serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141217; --surface: #1d1a22; --ink: #ece9f0; --muted: #9c95a6;
+    --line: #2e2a35; --accent: #d69ac6; --accent-ink: #1b1220; --danger: #f0766c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141217; --surface: #1d1a22; --ink: #ece9f0; --muted: #9c95a6;
+  --line: #2e2a35; --accent: #d69ac6; --accent-ink: #1b1220; --danger: #f0766c;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+
+.app { max-width: 560px; margin: 0 auto; padding: 20px 16px 96px; display: flex; flex-direction: column; gap: 16px; }
+
+.topbar { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.topbar h1 { font-family: var(--font-display); font-weight: 700; font-size: 22px; line-height: 1.2; margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
+.topbar h1 small { display: block; font-family: var(--font-body); font-size: 12px; font-weight: 500; color: var(--muted); }
+.iconbtn { flex: none; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 18px; line-height: 1; }
+.btn { height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-weight: 500; white-space: nowrap; }
+.btn.primary { border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.btn.danger { color: var(--danger); }
+.btn.block { display: flex; align-items: center; justify-content: center; width: 100%; height: 48px; font-size: 16px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.panel label { font-size: 13px; color: var(--muted); }
+.inline { display: flex; gap: 8px; }
+.inline input { flex: 1; min-width: 0; }
+input[type="text"], input[type="date"] {
+  height: 44px; padding: 0 12px; font-size: 16px; background: var(--bg);
+  border: 1px solid var(--line); border-radius: 10px; min-width: 0;
+}
+input[type="date"] { -webkit-appearance: none; appearance: none; display: block; max-width: 100%; text-align: left; line-height: 42px; }
+input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+input:focus { border-color: var(--accent); outline: none; }
+
+/* people wall */
+.people { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.person { display: flex; flex-direction: column; gap: 8px; padding: 0; border: 0; background: none; text-align: left; min-width: 0; }
+.cover { aspect-ratio: 1; width: 100%; border-radius: 16px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; }
+.cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cover span { font-family: var(--font-display); font-size: 44px; color: var(--muted); }
+.person b { font-weight: 600; overflow-wrap: anywhere; line-height: 1.3; }
+.person small { color: var(--muted); font-size: 13px; }
+.person .meta { display: flex; flex-direction: column; padding: 0 2px; }
+
+.empty { text-align: center; color: var(--muted); padding: 32px 16px; border: 1px dashed var(--line); border-radius: 14px; text-wrap: balance; }
+
+/* photo grid */
+.month { font-size: 13px; color: var(--muted); margin: 6px 2px 0; font-weight: 500; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.grid button { padding: 0; border: 0; background: var(--line); aspect-ratio: 1; border-radius: 6px; overflow: hidden; }
+.grid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photos { display: flex; flex-direction: column; gap: 8px; }
+.foot { color: var(--muted); font-size: 12px; text-align: center; margin: 8px 0 0; }
+
+/* viewer: always dark, by choice */
+.viewer { position: fixed; inset: 0; z-index: 20; background: #0b0a0d; color: #f1eef4; display: flex; flex-direction: column; }
+.viewer-top, .viewer-bottom { display: flex; align-items: center; gap: 8px; padding: 10px 12px; flex-wrap: wrap; }
+.viewer-top span { flex: 1; font-size: 14px; }
+.viewer-stage { flex: 1; min-height: 0; position: relative; display: grid; place-items: center; touch-action: pan-y; }
+.viewer-stage img { max-width: 100%; max-height: 100%; object-fit: contain; position: absolute; inset: 0; margin: auto; }
+.vbtn { height: 40px; min-width: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid #3a3542; background: #1d1a22; color: #f1eef4; }
+.vbtn.danger { color: #f0766c; }
+.vnav { position: absolute; top: 50%; transform: translateY(-50%); z-index: 1; opacity: .85; }
+.vnav.prev { left: 8px; } .vnav.next { right: 8px; }
+.viewer-bottom { justify-content: space-between; }
+.viewer-bottom label { font-size: 13px; color: #b3acbd; display: flex; align-items: center; gap: 8px; }
+.viewer input[type="date"] { background: #1d1a22; border-color: #3a3542; color: #f1eef4; color-scheme: dark; height: 40px; line-height: 38px; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 30;
+  background: var(--ink); color: var(--bg); padding: 10px 14px; border-radius: 12px;
+  max-width: calc(100% - 32px); font-size: 14px; box-shadow: 0 6px 20px rgb(0 0 0 / .25);
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <!-- home -->
+  <section id="home" class="app-view" style="display:contents">
+    <header class="topbar">
+      <h1><small id="homeCount">함께 찍은 사진</small>함께 앨범</h1>
+      <button class="btn" id="addPersonBtn" type="button">사람 추가</button>
+    </header>
+    <form class="panel" id="addPersonForm" hidden>
+      <label for="personName">누구와 찍은 사진인가요?</label>
+      <div class="inline">
+        <input type="text" id="personName" maxlength="20" autocomplete="off" placeholder="이름">
+        <button class="btn primary" type="submit">만들기</button>
+      </div>
+    </form>
+    <div id="peopleList"></div>
+    <p class="foot" id="usage" hidden></p>
+  </section>
+
+  <!-- one person -->
+  <section id="personView" hidden style="display:contents">
+    <header class="topbar">
+      <button class="iconbtn" id="backBtn" type="button" aria-label="목록으로">‹</button>
+      <h1><small id="personCount"></small><span id="personTitle"></span></h1>
+      <button class="btn" id="editBtn" type="button">편집</button>
+    </header>
+    <div class="panel" id="editPanel" hidden>
+      <label for="renameInput">이름</label>
+      <div class="inline">
+        <input type="text" id="renameInput" maxlength="20" autocomplete="off">
+        <button class="btn" id="renameSave" type="button">저장</button>
+      </div>
+      <button class="btn danger" id="deletePerson" type="button">이 앨범 삭제</button>
+    </div>
+    <label class="btn primary block" id="addPhotosLabel" for="fileInput">사진 추가</label>
+    <input type="file" id="fileInput" accept="image/*" multiple hidden>
+    <div class="photos" id="photoList"></div>
+  </section>
+</main>
+
+<div class="viewer" id="viewer" hidden role="dialog" aria-label="사진 보기">
+  <div class="viewer-top">
+    <span class="num" id="viewerInfo"></span>
+    <button class="vbtn" id="viewerClose" type="button">닫기</button>
+  </div>
+  <div class="viewer-stage" id="viewerStage">
+    <button class="vbtn vnav prev" id="viewerPrev" type="button" aria-label="이전 사진">‹</button>
+    <img id="viewerImg" alt="">
+    <button class="vbtn vnav next" id="viewerNext" type="button" aria-label="다음 사진">›</button>
+  </div>
+  <div class="viewer-bottom">
+    <label for="viewerDate">찍은 날 <input type="date" id="viewerDate"></label>
+    <button class="vbtn danger" id="viewerDelete" type="button">삭제</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const pad = n => String(n).padStart(2, "0");
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+  const state = { db: null, people: [], photos: [], personId: null, viewerId: null, importing: false };
+  const thumbUrls = new Map();
+  let fullUrl = null;
+
+  /* ---------- storage (IndexedDB, this device only) ---------- */
+  function openDB() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open("together-album", 1);
+      r.onupgradeneeded = () => {
+        const d = r.result;
+        d.createObjectStore("people", { keyPath: "id" });
+        d.createObjectStore("photos", { keyPath: "id" });   // details + small thumbnail
+        d.createObjectStore("fulls", { keyPath: "id" });    // full-size image
+      };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+  }
+  function run(stores, mode, fn) {
+    return new Promise((res, rej) => {
+      const t = state.db.transaction(stores, mode);
+      let out;
+      t.oncomplete = () => res(out);
+      t.onerror = t.onabort = () => rej(t.error);
+      const r = fn(t);
+      if (r && "onsuccess" in r) r.onsuccess = () => { out = r.result; };
+    });
+  }
+  const getAll = store => run([store], "readonly", t => t.objectStore(store).getAll());
+
+  /* ---------- helpers ---------- */
+  let toastTimer = null;
+  function toast(msg) {
+    $("toast").textContent = msg; $("toast").hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { $("toast").hidden = true; }, 3500);
+  }
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function thumbUrl(p) {
+    if (!thumbUrls.has(p.id)) thumbUrls.set(p.id, URL.createObjectURL(p.thumb));
+    return thumbUrls.get(p.id);
+  }
+  function dropThumb(id) { if (thumbUrls.has(id)) { URL.revokeObjectURL(thumbUrls.get(id)); thumbUrls.delete(id); } }
+  const photosOf = id => state.photos.filter(p => p.personId === id).sort((a, b) => b.date - a.date || b.added - a.added);
+  const dateText = ms => { const d = new Date(ms); return d.getFullYear() + "년 " + (d.getMonth() + 1) + "월 " + d.getDate() + "일"; };
+  const dateValue = ms => { const d = new Date(ms); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
+
+  // Two taps to delete: the first tap arms the button for a few seconds.
+  function confirmTap(btn, label, armedLabel, action) {
+    let timer = null;
+    const reset = () => { btn.dataset.armed = ""; btn.textContent = label; clearTimeout(timer); };
+    btn.addEventListener("click", () => {
+      if (btn.dataset.armed === "1") { reset(); action(); return; }
+      btn.dataset.armed = "1"; btn.textContent = armedLabel;
+      timer = setTimeout(reset, 3500);
+    });
+    return reset;
+  }
+
+  /* ---------- reading a photo ---------- */
+  // Date the photo was taken, from the JPEG's Exif block. null when there is none.
+  async function exifDate(file) {
+    try {
+      const v = new DataView(await file.slice(0, 262144).arrayBuffer());
+      if (v.getUint16(0) !== 0xFFD8) return null;
+      let o = 2;
+      while (o + 4 < v.byteLength) {
+        const marker = v.getUint16(o), size = v.getUint16(o + 2);
+        if ((marker & 0xFF00) !== 0xFF00) return null;
+        if (marker === 0xFFE1 && v.getUint32(o + 4) === 0x45786966) {
+          const t = o + 10, le = v.getUint16(t) === 0x4949;
+          const u16 = p => v.getUint16(p, le), u32 = p => v.getUint32(p, le);
+          const find = (ifd, tag) => { const n = u16(ifd); for (let i = 0; i < n; i++) { const e = ifd + 2 + i * 12; if (u16(e) === tag) return e; } return -1; };
+          const text = e => { const n = u32(e + 4), at = n > 4 ? t + u32(e + 8) : e + 8; let s = ""; for (let i = 0; i < n - 1; i++) s += String.fromCharCode(v.getUint8(at + i)); return s; };
+          const ifd0 = t + u32(t + 4);
+          let s = null;
+          const ptr = find(ifd0, 0x8769);
+          if (ptr >= 0) { const e = find(t + u32(ptr + 8), 0x9003); if (e >= 0) s = text(e); }
+          if (!s) { const e = find(ifd0, 0x0132); if (e >= 0) s = text(e); }
+          const m = s && /^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/.exec(s);
+          if (!m) return null;
+          const d = new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+          return isNaN(d) || d.getFullYear() < 1990 ? null : d.getTime();
+        }
+        o += 2 + size;
+      }
+    } catch (e) { /* not a readable JPEG */ }
+    return null;
+  }
+  function loadImage(file) {
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => res({ img, url });
+      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("decode")); };
+      img.src = url;
+    });
+  }
+  function scaled(img, scale, quality) {
+    return new Promise((res, rej) => {
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(b => { c.width = c.height = 0; b ? res(b) : rej(new Error("encode")); }, "image/jpeg", quality);
+    });
+  }
+
+  async function importFiles(files) {
+    const personId = state.personId;
+    if (!personId || state.importing || !files.length) return;
+    state.importing = true;
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    const label = $("addPhotosLabel");
+    let done = 0, failed = 0, full = false;
+    for (const file of files) {
+      label.textContent = "저장 중 " + (done + failed + 1) + " / " + files.length;
+      try {
+        const date = (await exifDate(file)) || file.lastModified || Date.now();
+        const { img, url } = await loadImage(file);
+        const w = img.naturalWidth, h = img.naturalHeight;
+        const big = await scaled(img, Math.min(1, 1920 / Math.max(w, h)), 0.85);
+        const thumb = await scaled(img, Math.min(1, 360 / Math.min(w, h)), 0.8);
+        URL.revokeObjectURL(url);
+        const photo = { id: newId(), personId, date, added: Date.now(), thumb };
+        await run(["photos", "fulls"], "readwrite", t => {
+          t.objectStore("photos").put(photo);
+          t.objectStore("fulls").put({ id: photo.id, blob: big });
+        });
+        state.photos.push(photo); done++;
+      } catch (e) {
+        failed++;
+        if (e && e.name === "QuotaExceededError") { full = true; break; }
+      }
+    }
+    state.importing = false;
+    label.textContent = "사진 추가";
+    render();
+    if (full) toast("저장 공간이 부족해 " + done + "장만 담았습니다. 사진을 지우거나 기기 공간을 비워 주세요.");
+    else if (failed) toast(done + "장을 담았습니다. " + failed + "장은 읽을 수 없는 형식입니다.");
+    else toast(done + "장을 담았습니다.");
+  }
+
+  /* ---------- rendering ---------- */
+  function render() {
+    const person = state.people.find(p => p.id === state.personId);
+    if (state.personId && !person) { state.personId = null; }
+    $("home").hidden = !!person;
+    $("personView").hidden = !person;
+    if (person) renderPerson(person); else renderHome();
+  }
+
+  function renderHome() {
+    const list = $("peopleList"); list.textContent = "";
+    $("homeCount").textContent = state.people.length
+      ? state.people.length + "명 · 사진 " + state.photos.length + "장" : "함께 찍은 사진";
+    if (!state.people.length) {
+      $("addPersonForm").hidden = false;
+      list.appendChild(el("div", "empty", "함께 사진을 찍은 사람의 이름으로 앨범을 만들고, 그 사람과 찍은 사진을 골라 담아 보세요."));
+      return;
+    }
+    const wall = el("div", "people");
+    const rows = state.people.map(p => { const ph = photosOf(p.id); return { p, ph, last: ph.length ? ph[0].date : p.created }; })
+      .sort((a, b) => b.last - a.last);
+    rows.forEach(({ p, ph }) => {
+      const b = el("button", "person"); b.type = "button";
+      const cover = el("div", "cover");
+      if (ph.length) { const img = el("img"); img.src = thumbUrl(ph[0]); img.alt = ""; cover.appendChild(img); }
+      else cover.appendChild(el("span", null, p.name.slice(0, 1)));
+      const meta = el("span", "meta");
+      meta.appendChild(el("b", null, p.name));
+      meta.appendChild(el("small", "num", ph.length ? ph.length + "장 · 최근 " + dateText(ph[0].date) : "아직 사진 없음"));
+      b.appendChild(cover); b.appendChild(meta);
+      b.addEventListener("click", () => { location.hash = "p-" + p.id; });
+      wall.appendChild(b);
+    });
+    list.appendChild(wall);
+    showUsage();
+  }
+
+  function renderPerson(person) {
+    const ph = photosOf(person.id);
+    $("personTitle").textContent = person.name;
+    $("personCount").textContent = ph.length ? "함께 찍은 사진 " + ph.length + "장" : "함께 찍은 사진";
+    const list = $("photoList"); list.textContent = "";
+    if (!ph.length) {
+      list.appendChild(el("div", "empty", "사진 추가를 눌러 " + person.name + " 님과 찍은 사진을 골라 주세요. 여러 장을 한 번에 고를 수 있습니다."));
+      return;
+    }
+    let key = "", grid = null;
+    ph.forEach(p => {
+      const d = new Date(p.date), k = d.getFullYear() + "년 " + (d.getMonth() + 1) + "월";
+      if (k !== key) { key = k; list.appendChild(el("h2", "month num", k)); grid = el("div", "grid"); list.appendChild(grid); }
+      const b = el("button"); b.type = "button"; b.setAttribute("aria-label", dateText(p.date) + " 사진 보기");
+      const img = el("img"); img.src = thumbUrl(p); img.alt = ""; img.loading = "lazy";
+      b.appendChild(img);
+      b.addEventListener("click", () => openViewer(p.id));
+      grid.appendChild(b);
+    });
+  }
+
+  function showUsage() {
+    if (!(navigator.storage && navigator.storage.estimate)) return;
+    navigator.storage.estimate().then(e => {
+      if (!e || !e.usage) return;
+      $("usage").textContent = "이 기기에 " + (e.usage / 1048576).toFixed(1) + "MB를 쓰고 있습니다. 사진은 이 기기에만 저장됩니다.";
+      $("usage").hidden = false;
+    }).catch(() => {});
+  }
+
+  /* ---------- viewer ---------- */
+  let resetDelete = () => {};
+  async function openViewer(id) {
+    const list = photosOf(state.personId);
+    const i = list.findIndex(p => p.id === id);
+    if (i < 0) return closeViewer();
+    const p = list[i];
+    state.viewerId = id;
+    resetDelete();
+    $("viewerInfo").textContent = dateText(p.date) + " · " + (i + 1) + " / " + list.length;
+    $("viewerDate").value = dateValue(p.date);
+    $("viewerPrev").hidden = i === 0;
+    $("viewerNext").hidden = i === list.length - 1;
+    $("viewer").hidden = false;
+    document.body.style.overflow = "hidden";
+    const img = $("viewerImg");
+    img.src = thumbUrl(p);
+    try {
+      const rec = await run(["fulls"], "readonly", t => t.objectStore("fulls").get(id));
+      if (state.viewerId !== id || !rec) return;
+      if (fullUrl) URL.revokeObjectURL(fullUrl);
+      fullUrl = URL.createObjectURL(rec.blob);
+      img.src = fullUrl;
+    } catch (e) { /* keep the thumbnail */ }
+  }
+  function closeViewer() {
+    state.viewerId = null; $("viewer").hidden = true; document.body.style.overflow = "";
+    $("viewerImg").removeAttribute("src");
+    if (fullUrl) { URL.revokeObjectURL(fullUrl); fullUrl = null; }
+  }
+  function step(delta) {
+    const list = photosOf(state.personId);
+    const i = list.findIndex(p => p.id === state.viewerId) + delta;
+    if (i >= 0 && i < list.length) openViewer(list[i].id);
+  }
+  $("viewerClose").addEventListener("click", closeViewer);
+  $("viewerPrev").addEventListener("click", () => step(-1));
+  $("viewerNext").addEventListener("click", () => step(1));
+  document.addEventListener("keydown", e => {
+    if ($("viewer").hidden) return;
+    if (e.key === "Escape") closeViewer();
+    if (e.key === "ArrowLeft") step(-1);
+    if (e.key === "ArrowRight") step(1);
+  });
+  let touchX = null;
+  $("viewerStage").addEventListener("touchstart", e => { touchX = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+  $("viewerStage").addEventListener("touchend", e => {
+    if (touchX == null) return;
+    const dx = e.changedTouches[0].clientX - touchX; touchX = null;
+    if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
+  });
+  $("viewerDate").addEventListener("change", async e => {
+    const p = state.photos.find(x => x.id === state.viewerId);
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(e.target.value);
+    if (!p || !m) return;
+    const old = new Date(p.date);
+    const next = Object.assign({}, p, { date: new Date(+m[1], m[2] - 1, +m[3], old.getHours(), old.getMinutes()).getTime() });
+    try {
+      await run(["photos"], "readwrite", t => t.objectStore("photos").put(next));
+      state.photos[state.photos.indexOf(p)] = next;
+      render(); openViewer(next.id);
+    } catch (err) { toast("날짜를 저장하지 못했습니다."); }
+  });
+  resetDelete = confirmTap($("viewerDelete"), "삭제", "한 번 더 누르면 삭제", async () => {
+    const id = state.viewerId, list = photosOf(state.personId), i = list.findIndex(p => p.id === id);
+    try {
+      await run(["photos", "fulls"], "readwrite", t => { t.objectStore("photos").delete(id); t.objectStore("fulls").delete(id); });
+    } catch (e) { toast("삭제하지 못했습니다."); return; }
+    state.photos = state.photos.filter(p => p.id !== id); dropThumb(id);
+    render();
+    const rest = photosOf(state.personId);
+    if (rest.length) openViewer(rest[Math.min(i, rest.length - 1)].id); else closeViewer();
+  });
+
+  /* ---------- people ---------- */
+  $("addPersonBtn").addEventListener("click", () => {
+    const f = $("addPersonForm"); f.hidden = !f.hidden;
+    if (!f.hidden) $("personName").focus();
+  });
+  $("addPersonForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const name = $("personName").value.trim();
+    if (!name) { $("personName").focus(); return; }
+    const person = { id: newId(), name, created: Date.now() };
+    try { await run(["people"], "readwrite", t => t.objectStore("people").put(person)); }
+    catch (err) { toast("앨범을 만들지 못했습니다."); return; }
+    state.people.push(person);
+    $("personName").value = ""; $("addPersonForm").hidden = true;
+    location.hash = "p-" + person.id;
+  });
+  $("backBtn").addEventListener("click", () => { location.hash = ""; });
+  $("editBtn").addEventListener("click", () => {
+    const p = $("editPanel"); p.hidden = !p.hidden;
+    const person = state.people.find(x => x.id === state.personId);
+    if (!p.hidden && person) $("renameInput").value = person.name;
+  });
+  $("renameSave").addEventListener("click", async () => {
+    const person = state.people.find(x => x.id === state.personId);
+    const name = $("renameInput").value.trim();
+    if (!person || !name) return;
+    const next = Object.assign({}, person, { name });
+    try { await run(["people"], "readwrite", t => t.objectStore("people").put(next)); }
+    catch (err) { toast("이름을 저장하지 못했습니다."); return; }
+    state.people[state.people.indexOf(person)] = next;
+    $("editPanel").hidden = true; render();
+  });
+  confirmTap($("deletePerson"), "이 앨범 삭제", "한 번 더 누르면 사진까지 모두 삭제", async () => {
+    const id = state.personId, ids = photosOf(id).map(p => p.id);
+    try {
+      await run(["people", "photos", "fulls"], "readwrite", t => {
+        t.objectStore("people").delete(id);
+        ids.forEach(pid => { t.objectStore("photos").delete(pid); t.objectStore("fulls").delete(pid); });
+      });
+    } catch (e) { toast("삭제하지 못했습니다."); return; }
+    ids.forEach(dropThumb);
+    state.people = state.people.filter(p => p.id !== id);
+    state.photos = state.photos.filter(p => p.personId !== id);
+    $("editPanel").hidden = true;
+    location.hash = ""; render();
+    toast("앨범을 삭제했습니다.");
+  });
+  $("fileInput").addEventListener("change", e => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    importFiles(files);
+  });
+
+  function route() {
+    const m = /^#p-(.+)$/.exec(location.hash);
+    state.personId = m ? m[1] : null;
+    $("editPanel").hidden = true;
+    if (!$("viewer").hidden) closeViewer();
+    render(); window.scrollTo(0, 0);
+  }
+  window.addEventListener("hashchange", route);
+
+  /* ---------- start ---------- */
+  render();
+  openDB().then(async db => {
+    state.db = db;
+    state.people = await getAll("people");
+    state.photos = await getAll("photos");
+    route();
+  }).catch(() => {
+    $("peopleList").textContent = "";
+    $("peopleList").appendChild(el("div", "empty", "이 브라우저에서는 사진을 저장할 수 없습니다. 개인정보 보호 모드를 끄고 다시 열어 주세요."));
+    $("addPersonBtn").disabled = true; $("addPersonForm").hidden = true;
+  });
+})();
+</script>
+</body>
+</html>
